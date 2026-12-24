@@ -1,7 +1,10 @@
 # Python 3.12.10 (pip freeze of .venv, 2026-12-15)
+# Added matplotlib and PyYAML (used by preprocessing/EMG)
 h5py==3.16.0
+matplotlib==3.11.2
 numpy==2.5.5
 pandas==3.1.2
 python-dateutil==4.0.0
+PyYAML==6.0.5
 scipy==1.18.1
 tzdata==2026.6

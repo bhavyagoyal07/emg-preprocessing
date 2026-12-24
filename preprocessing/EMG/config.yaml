@@ -1,0 +1,89 @@
+# Shared configuration for EMG signal conditioning (Bhavya Goyal).
+# All tunable parameters live here so switching data-v1 -> data-v2 requires only config changes.
+# Downstream steps (rectification, envelope, segmentation, normalization, windowing, features) belong to Swastik.
+
+active_profile: data-v1
+
+paths:
+  data_root: data/EXO-Project-Data
+  output_root: data/processed/emg_conditioning
+  figures_dir: data/processed/emg_conditioning/figures
+
+data_constraints:
+  modality: emg
+  expected_fs_hz: 2500.0
+  expected_channels: [EMG_1, EMG_2, EMG_3, EMG_4, EMG_5, EMG_6, EMG_ref]
+  muscle_channels: [EMG_1, EMG_2, EMG_3, EMG_4, EMG_5, EMG_6]
+  reference_channel: EMG_ref
+  subtract_emg_ref: false             # EMG_ref is movement-modulated; never subtract automatically
+  units: uV
+  allowed_sessions: [1, 2]
+  forbidden_sessions: [3]             # held-out test set: blocked loudly during development
+
+dc_offset:
+  # Empirical evidence on data-v1 sample + reports/gigadb_docs_summary.md points to raw EMG
+  # with slow-drifting electrode DC offsets (not rectified). Full RawData.tar.gz confirmation
+  # is still tracked as an open project gate per data/EXO-Project-Data/README.md.
+  rawdata_confirmed: false
+  status: provisional_pending_rawdata_confirmation
+  method: highpass_filter             # "highpass_filter" (via filter.kind highpass/bandpass), "none"
+  filter_init: first_sample           # zi = sosfilt_zi(sos) * run[0] avoids DC step transient
+
+notch:
+  # Only enable when narrowband line noise is significant inside the usable passband.
+  # On data-v1, 50/60 Hz are already -37 to -60 dB below the 20-30 Hz passband due to the
+  # authors' causal ~45 Hz Chebyshev II low-pass, so notch is disabled by default.
+  # On full-band data-v2 (South Korea 60 Hz mains, seen at +14.4 dB SNR in sub12), enable as needed.
+  enabled: false
+  freqs_hz: [60.0, 120.0, 180.0]
+  quality_factor: 30.0
+  detection_snr_db: 10.0              # diagnostic threshold vs local sidebands
+
+profiles:
+  data-v1:
+    description: >-
+      Authors' converted data (~45 Hz causal Chebyshev II low-pass already applied; usable up to ~45 Hz).
+      20-45 Hz causal Butterworth bandpass removes DC offsets (3-23 mV), slow drift (<20 Hz), and
+      attenuates residual >48 Hz energy while matching the repository E3 EMG band.
+    usable_max_hz: 45.0
+    filter:
+      kind: bandpass                  # highpass | bandpass | lowpass
+      order: 4
+      hz: [20.0, 45.0]
+      settling_tolerance: 0.01        # 1% step/impulse settling threshold
+      settling_search_s: 10.0
+    notch:
+      enabled: false
+    group_delay_eval_hz: [20.0, 30.0, 40.0]
+
+  data-v2:
+    description: >-
+      Future full-band raw EMG (RawData.tar.gz, no authors' ~45 Hz low-pass).
+      Config-ready template: adjust hz/notch strictly from sessions 1-2 once data-v2 is available.
+    usable_max_hz: 1250.0
+    filter:
+      kind: bandpass
+      order: 4
+      hz: [20.0, 450.0]
+      settling_tolerance: 0.01
+      settling_search_s: 10.0
+    notch:
+      enabled: true
+      freqs_hz: [60.0, 120.0, 180.0]
+      quality_factor: 30.0
+    group_delay_eval_hz: [20.0, 50.0, 100.0, 200.0]
+
+diagnostics:
+  welch_segment_s: 4.0
+  welch_window: hann
+  waveform_window_s: 10.0
+  psd_fmin_hz: 0.1
+  psd_fmax_hz: 120.0
+  line_check_freqs_hz: [50.0, 60.0, 100.0, 120.0, 150.0, 180.0]
+  spike_scan_band_hz: [2.0, 48.0]
+  spike_snr_db: 6.0
+  dpi: 150
+
+tests:
+  causality_fraction: 0.6
+  causality_rel_tol: 1.0e-9
