@@ -1,0 +1,86 @@
+[
+  {
+    "recording_id": "sub12_ses1_multigrasp_realMove",
+    "n_trials_in": 150,
+    "n_trials_out": 150,
+    "n_sliding_windows": 5850,
+    "n_rest_valid": 112,
+    "normalization_source": "rest_windows n=112",
+    "missing_fraction_muscle": 0.0,
+    "conditioned_signal_sha256": "b191333b462fa92229171b9b18bf580e5e1d078da3709353b5178939f96122b0",
+    "epoch_file": "/content/emg-preprocessing-feature-emg-conditioning/data/processed/emg_downstream/sub12_ses1_multigrasp_realMove/sub12_ses1_multigrasp_realMove_emg_epochs.npz",
+    "epoch_sha256": "3840cb248cdeede8f9e74749ac504224b931783197bff3220505d263f5d42a78"
+  },
+  {
+    "recording_id": "sub23_ses1_multigrasp_MI",
+    "n_trials_in": 150,
+    "n_trials_out": 150,
+    "n_sliding_windows": 5850,
+    "n_rest_valid": 149,
+    "normalization_source": "rest_windows n=149",
+    "missing_fraction_muscle": 0.0,
+    "conditioned_signal_sha256": "af0d3ef40b58d71cb6dfbf2abeaee375b9cc821e2a304161bbdb0f63401c372d",
+    "epoch_file": "/content/emg-preprocessing-feature-emg-conditioning/data/processed/emg_downstream/sub23_ses1_multigrasp_MI/sub23_ses1_multigrasp_MI_emg_epochs.npz",
+    "epoch_sha256": "5d7a6af543a72eb86d1a05686e27f5c85bc5cd8af7ec7e388ff6d852c8b31177"
+  },
+  {
+    "recording_id": "sub23_ses1_multigrasp_realMove",
+    "n_trials_in": 150,
+    "n_trials_out": 150,
+    "n_sliding_windows": 5850,
+    "n_rest_valid": 149,
+    "normalization_source": "rest_windows n=149",
+    "missing_fraction_muscle": 0.0,
+    "conditioned_signal_sha256": "f21ac31f24796ddc59b519c6b3eafe8fcc66a0546e582e4bc62abccdc817c5b3",
+    "epoch_file": "/content/emg-preprocessing-feature-emg-conditioning/data/processed/emg_downstream/sub23_ses1_multigrasp_realMove/sub23_ses1_multigrasp_realMove_emg_epochs.npz",
+    "epoch_sha256": "5ec796054e5be2b55801d4a4ef4eb3ab948b280e20c1b5993ba2f85c489f48fa"
+  },
+  {
+    "recording_id": "sub23_ses1_reaching_MI",
+    "n_trials_in": 300,
+    "n_trials_out": 300,
+    "n_sliding_windows": 11700,
+    "n_rest_valid": 299,
+    "normalization_source": "rest_windows n=299",
+    "missing_fraction_muscle": 0.0,
+    "conditioned_signal_sha256": "7389cd96e206d6d330d317f716e4c741c3d847c135aaa0f10dd8520836cf9fa5",
+    "epoch_file": "/content/emg-preprocessing-feature-emg-conditioning/data/processed/emg_downstream/sub23_ses1_reaching_MI/sub23_ses1_reaching_MI_emg_epochs.npz",
+    "epoch_sha256": "bb607480ba97acdfddd1eeb783403291084c6542561ece9e938119adce0bf2c1"
+  },
+  {
+    "recording_id": "sub23_ses1_reaching_realMove",
+    "n_trials_in": 300,
+    "n_trials_out": 300,
+    "n_sliding_windows": 11700,
+    "n_rest_valid": 299,
+    "normalization_source": "rest_windows n=299",
+    "missing_fraction_muscle": 0.0,
+    "conditioned_signal_sha256": "417de468afbe26595acf39d042576bc716f14ecc3bde65ce249826a400138071",
+    "epoch_file": "/content/emg-preprocessing-feature-emg-conditioning/data/processed/emg_downstream/sub23_ses1_reaching_realMove/sub23_ses1_reaching_realMove_emg_epochs.npz",
+    "epoch_sha256": "a710e38c7ff361dda2da8518f8e453b2d86e6fca4e6da3592feb3683f56ab19c"
+  },
+  {
+    "recording_id": "sub23_ses1_twist_MI",
+    "n_trials_in": 100,
+    "n_trials_out": 100,
+    "n_sliding_windows": 3900,
+    "n_rest_valid": 99,
+    "normalization_source": "rest_windows n=99",
+    "missing_fraction_muscle": 0.0,
+    "conditioned_signal_sha256": "d11e77f64c1ef69bfa419a6b96d33d7e201f84c30239a0aecf55954ebd4ac111",
+    "epoch_file": "/content/emg-preprocessing-feature-emg-conditioning/data/processed/emg_downstream/sub23_ses1_twist_MI/sub23_ses1_twist_MI_emg_epochs.npz",
+    "epoch_sha256": "309751785e840d9ae3fbb4d9a761d59658431cb7b0d2e6f8428d135709cc9174"
+  },
+  {
+    "recording_id": "sub23_ses1_twist_realMove",
+    "n_trials_in": 100,
+    "n_trials_out": 100,
+    "n_sliding_windows": 3900,
+    "n_rest_valid": 99,
+    "normalization_source": "rest_windows n=99",
+    "missing_fraction_muscle": 0.0,
+    "conditioned_signal_sha256": "714ce3d4360a2cad7fc38553030afa98c95189526e40568afbbab1abd91c6a2c",
+    "epoch_file": "/content/emg-preprocessing-feature-emg-conditioning/data/processed/emg_downstream/sub23_ses1_twist_realMove/sub23_ses1_twist_realMove_emg_epochs.npz",
+    "epoch_sha256": "85a1bc4d33aafef2937c941145f79a7252c8abb44623cfee4cc6f4b61469a6b0"
+  }
+]
