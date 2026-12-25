@@ -6,10 +6,12 @@
     "n_sliding_windows": 5850,
     "n_rest_valid": 112,
     "normalization_source": "rest_windows n=112",
+    "envelope_clip_fraction": 0.02204,
     "missing_fraction_muscle": 0.0,
+    "settling_samples_overlap_in_epochs": 0,
     "conditioned_signal_sha256": "b191333b462fa92229171b9b18bf580e5e1d078da3709353b5178939f96122b0",
-    "epoch_file": "/content/emg-preprocessing-feature-emg-conditioning/data/processed/emg_downstream/sub12_ses1_multigrasp_realMove/sub12_ses1_multigrasp_realMove_emg_epochs.npz",
-    "epoch_sha256": "3840cb248cdeede8f9e74749ac504224b931783197bff3220505d263f5d42a78"
+    "epoch_file": "data/processed/emg_downstream/sub12_ses1_multigrasp_realMove/sub12_ses1_multigrasp_realMove_emg_epochs.npz",
+    "epoch_sha256": "d7ad99d1e930aa061a79816a69b261ced44701f9ad59b422541953009d723bb9"
   },
   {
     "recording_id": "sub23_ses1_multigrasp_MI",
@@ -18,10 +20,12 @@
     "n_sliding_windows": 5850,
     "n_rest_valid": 149,
     "normalization_source": "rest_windows n=149",
+    "envelope_clip_fraction": 0.001223,
     "missing_fraction_muscle": 0.0,
+    "settling_samples_overlap_in_epochs": 0,
     "conditioned_signal_sha256": "af0d3ef40b58d71cb6dfbf2abeaee375b9cc821e2a304161bbdb0f63401c372d",
-    "epoch_file": "/content/emg-preprocessing-feature-emg-conditioning/data/processed/emg_downstream/sub23_ses1_multigrasp_MI/sub23_ses1_multigrasp_MI_emg_epochs.npz",
-    "epoch_sha256": "5d7a6af543a72eb86d1a05686e27f5c85bc5cd8af7ec7e388ff6d852c8b31177"
+    "epoch_file": "data/processed/emg_downstream/sub23_ses1_multigrasp_MI/sub23_ses1_multigrasp_MI_emg_epochs.npz",
+    "epoch_sha256": "22705ae61d283eb2a2159628dd21cd7cf45361df0e54e8162cb36802fcbdc660"
   },
   {
     "recording_id": "sub23_ses1_multigrasp_realMove",
@@ -30,10 +34,12 @@
     "n_sliding_windows": 5850,
     "n_rest_valid": 149,
     "normalization_source": "rest_windows n=149",
+    "envelope_clip_fraction": 0.009724,
     "missing_fraction_muscle": 0.0,
+    "settling_samples_overlap_in_epochs": 0,
     "conditioned_signal_sha256": "f21ac31f24796ddc59b519c6b3eafe8fcc66a0546e582e4bc62abccdc817c5b3",
-    "epoch_file": "/content/emg-preprocessing-feature-emg-conditioning/data/processed/emg_downstream/sub23_ses1_multigrasp_realMove/sub23_ses1_multigrasp_realMove_emg_epochs.npz",
-    "epoch_sha256": "5ec796054e5be2b55801d4a4ef4eb3ab948b280e20c1b5993ba2f85c489f48fa"
+    "epoch_file": "data/processed/emg_downstream/sub23_ses1_multigrasp_realMove/sub23_ses1_multigrasp_realMove_emg_epochs.npz",
+    "epoch_sha256": "330eea2793caa2dc44711666b7bf671eb7980805b720c5d5a52f02e8beaa5190"
   },
   {
     "recording_id": "sub23_ses1_reaching_MI",
@@ -42,10 +48,12 @@
     "n_sliding_windows": 11700,
     "n_rest_valid": 299,
     "normalization_source": "rest_windows n=299",
+    "envelope_clip_fraction": 0.002021,
     "missing_fraction_muscle": 0.0,
+    "settling_samples_overlap_in_epochs": 0,
     "conditioned_signal_sha256": "7389cd96e206d6d330d317f716e4c741c3d847c135aaa0f10dd8520836cf9fa5",
-    "epoch_file": "/content/emg-preprocessing-feature-emg-conditioning/data/processed/emg_downstream/sub23_ses1_reaching_MI/sub23_ses1_reaching_MI_emg_epochs.npz",
-    "epoch_sha256": "bb607480ba97acdfddd1eeb783403291084c6542561ece9e938119adce0bf2c1"
+    "epoch_file": "data/processed/emg_downstream/sub23_ses1_reaching_MI/sub23_ses1_reaching_MI_emg_epochs.npz",
+    "epoch_sha256": "4b192bc725641a6bee63ad99e9874706671dba9ef8704587e980258f942b3a78"
   },
   {
     "recording_id": "sub23_ses1_reaching_realMove",
@@ -54,10 +62,12 @@
     "n_sliding_windows": 11700,
     "n_rest_valid": 299,
     "normalization_source": "rest_windows n=299",
+    "envelope_clip_fraction": 0.102125,
     "missing_fraction_muscle": 0.0,
+    "settling_samples_overlap_in_epochs": 0,
     "conditioned_signal_sha256": "417de468afbe26595acf39d042576bc716f14ecc3bde65ce249826a400138071",
-    "epoch_file": "/content/emg-preprocessing-feature-emg-conditioning/data/processed/emg_downstream/sub23_ses1_reaching_realMove/sub23_ses1_reaching_realMove_emg_epochs.npz",
-    "epoch_sha256": "a710e38c7ff361dda2da8518f8e453b2d86e6fca4e6da3592feb3683f56ab19c"
+    "epoch_file": "data/processed/emg_downstream/sub23_ses1_reaching_realMove/sub23_ses1_reaching_realMove_emg_epochs.npz",
+    "epoch_sha256": "7d3e35e6e2e1c2d7fe116ff2ef7d145a2c122a8dd502c6bfd7ed2ad1c3d163cd"
   },
   {
     "recording_id": "sub23_ses1_twist_MI",
@@ -66,10 +76,12 @@
     "n_sliding_windows": 3900,
     "n_rest_valid": 99,
     "normalization_source": "rest_windows n=99",
+    "envelope_clip_fraction": 0.003738,
     "missing_fraction_muscle": 0.0,
+    "settling_samples_overlap_in_epochs": 0,
     "conditioned_signal_sha256": "d11e77f64c1ef69bfa419a6b96d33d7e201f84c30239a0aecf55954ebd4ac111",
-    "epoch_file": "/content/emg-preprocessing-feature-emg-conditioning/data/processed/emg_downstream/sub23_ses1_twist_MI/sub23_ses1_twist_MI_emg_epochs.npz",
-    "epoch_sha256": "309751785e840d9ae3fbb4d9a761d59658431cb7b0d2e6f8428d135709cc9174"
+    "epoch_file": "data/processed/emg_downstream/sub23_ses1_twist_MI/sub23_ses1_twist_MI_emg_epochs.npz",
+    "epoch_sha256": "12dcabe781db9a76ed6c0c120e189ed0b5179eaf4993779042296b2671c53820"
   },
   {
     "recording_id": "sub23_ses1_twist_realMove",
@@ -78,9 +90,11 @@
     "n_sliding_windows": 3900,
     "n_rest_valid": 99,
     "normalization_source": "rest_windows n=99",
+    "envelope_clip_fraction": 0.008077,
     "missing_fraction_muscle": 0.0,
+    "settling_samples_overlap_in_epochs": 0,
     "conditioned_signal_sha256": "714ce3d4360a2cad7fc38553030afa98c95189526e40568afbbab1abd91c6a2c",
-    "epoch_file": "/content/emg-preprocessing-feature-emg-conditioning/data/processed/emg_downstream/sub23_ses1_twist_realMove/sub23_ses1_twist_realMove_emg_epochs.npz",
-    "epoch_sha256": "85a1bc4d33aafef2937c941145f79a7252c8abb44623cfee4cc6f4b61469a6b0"
+    "epoch_file": "data/processed/emg_downstream/sub23_ses1_twist_realMove/sub23_ses1_twist_realMove_emg_epochs.npz",
+    "epoch_sha256": "9c4cc9e1bc3f5a7cc8afcb6b7b7da4534023a7f38013d10e1b603defa4369811"
   }
 ]

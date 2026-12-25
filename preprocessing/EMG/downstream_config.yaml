@@ -10,6 +10,10 @@ envelope:
   lowpass_hz: 5.0
   lowpass_order: 4
   downsample_factor: 10
+  antialias_order: 6                  # causal Butterworth LP applied before decimation when factor > 1
+  antialias_cutoff_nyquist_frac: 0.72 # 0.72 * (fs_ds/2) = 90 Hz at fs_ds=250 Hz (flat to 45 Hz, -17 dB @ 125 Hz)
+  settling_tolerance: 0.01
+  settling_search_s: 10.0
 
 epochs:
   start_s: 0.0

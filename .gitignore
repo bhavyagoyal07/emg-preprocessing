@@ -11,3 +11,5 @@ __pycache__/
 .claude/settings.local.json
 .env
 reports/emg_condition_check_trials.csv
+reports/emg_flowchart_sample/*.csv
+reports/emg_flowchart_sample/*.csv.gz
