@@ -1,0 +1,28 @@
+# Swastik's downstream steps after preprocessing/EMG/run_conditioning.py.
+paths:
+  data_root: data/EXO-Project-Data
+  conditioned_root: data/processed/emg_conditioning
+  output_root: data/processed/emg_downstream
+  sample_report_root: reports/emg_flowchart_sample
+
+envelope:
+  rectify: true
+  lowpass_hz: 5.0
+  lowpass_order: 4
+  downsample_factor: 10
+
+epochs:
+  start_s: 0.0
+  end_s: 4.0
+
+normalization:
+  method: rest_median_mad
+  clip: 10.0
+  rest_windows_s:
+    reaching: [2.0, 3.9]
+    multigrasp: [1.0, 3.0]
+    twist: [1.0, 3.0]
+
+sliding_window:
+  length_s: 0.2
+  step_s: 0.1
