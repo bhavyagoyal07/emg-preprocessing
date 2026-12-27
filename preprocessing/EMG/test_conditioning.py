@@ -223,8 +223,9 @@ def test_loud_failure_guards() -> None:
     # Wrong channels
     with pytest.raises(ConditioningError, match="channels"):
         condition_recording(_make_synthetic_recording(channels=("EMG_1", "EMG_2")), cfg)
-    # Refusing 10-500 Hz on data-v1
+    # Refusing 10-500 Hz bandpass on data-v1
     bad_cfg = load_config(CONFIG_PATH, profile="data-v1")
+    bad_cfg["filter"]["kind"] = "bandpass"
     bad_cfg["filter"]["hz"] = [10.0, 500.0]
     with pytest.raises(ConditioningError, match="usable_max_hz"):
         condition_recording(_make_synthetic_recording(), bad_cfg)

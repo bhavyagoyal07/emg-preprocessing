@@ -1,4 +1,4 @@
-r"""Inspect raw EMG recordings: validation, DC-offset checks, line-noise SNR, and minimal raw plots.
+r"""Inspect raw EMG recordings: validation, DC-offset checks, int16 rails, line-noise SNR, and minimal raw plots.
 
 Usage:
     .\.venv\Scripts\python.exe -I -u preprocessing/EMG/inspect_raw.py [--config preprocessing/EMG/config.yaml]
@@ -22,6 +22,7 @@ if str(HERE) not in sys.path:
 
 from conditioning import (  # noqa: E402
     REPO_ROOT,
+    count_int16_rails,
     detect_line_noise,
     load_config,
     load_emg_manifest_rows,
@@ -34,13 +35,11 @@ def plot_raw_summary(rec, k0: int, k1: int, cfg: dict, out_dir: Path) -> None:
     diag = cfg["diagnostics"]
     fs = rec.fs
     win_n = int(round(float(diag["waveform_window_s"]) * fs))
-    # Pick a clean 10 s window near the first cue inside the kept segment
     cues = rec.markers["pos_orig"][np.isin(rec.markers["toe"], [11, 21, 31, 41, 51, 61, 91, 101])]
     start = max(k0, int(cues[0]) - 1 - int(fs)) if len(cues) else k0
     stop = min(k1, start + win_n)
     t = (np.arange(start, stop) - start) / fs
 
-    # Raw waveform plot (mV)
     fig, axes = plt.subplots(len(rec.channels), 1, figsize=(11, 8), sharex=True)
     for ci, (ax, ch) in enumerate(zip(axes, rec.channels)):
         ax.plot(t, rec.signal[start:stop, ci] / 1000.0, linewidth=0.5, color="#1f4e79")
@@ -52,7 +51,6 @@ def plot_raw_summary(rec, k0: int, k1: int, cfg: dict, out_dir: Path) -> None:
     fig.savefig(out_dir / f"raw_waveform_{rec.recording_id}.png", dpi=int(diag["dpi"]))
     plt.close(fig)
 
-    # Raw Welch PSD plot (0.1 - 120 Hz)
     nperseg = int(round(float(diag["welch_segment_s"]) * fs))
     f, pxx = ss.welch(rec.signal[k0:k1], fs=fs, window=diag["welch_window"], nperseg=nperseg, axis=0)
     mask = (f >= float(diag["psd_fmin_hz"])) & (f <= float(diag["psd_fmax_hz"]))
@@ -76,7 +74,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="Inspect raw EMG recordings (data-v1 sample).")
     ap.add_argument("--config", default=str(HERE / "config.yaml"))
     ap.add_argument("--profile", default=None)
-    ap.add_argument("--plot-all", action="store_true", help="Plot waveforms & PSD for all recordings (default: 2 representative).")
+    ap.add_argument("--plot-all", action="store_true")
     args = ap.parse_args()
 
     cfg = load_config(args.config, profile=args.profile)
@@ -96,7 +94,8 @@ def main() -> int:
 
     summary = []
     for row in rows:
-        rec = load_emg_recording(data_root / row["relative_path"], cfg)
+        rec_dir = data_root / row["relative_path"]
+        rec = load_emg_recording(rec_dir, cfg)
         seg = segs_df[segs_df["recording_id"] == rec.recording_id].iloc[0]
         k0 = int(round(float(seg["start_s"]) * rec.fs))
         k1 = int(round(float(seg["end_s"]) * rec.fs))
@@ -109,6 +108,7 @@ def main() -> int:
             nperseg=int(round(float(diag["welch_segment_s"]) * rec.fs)),
             window=diag["welch_window"],
         )
+        rails = count_int16_rails(rec_dir, rec.valid, rec.channels)
         ch_stats = {}
         for ci, ch in enumerate(rec.channels):
             x = rec.signal[:, ci]
@@ -119,21 +119,28 @@ def main() -> int:
                 "std_uv": round(float(np.nanstd(xk[:, ci])), 2),
                 "pct_negative": round(100.0 * float((x < 0).mean()), 2),
                 "sample0_uv": round(float(x[0]), 2),
+                "int16_rails": rails[ch],
             }
+        total_rails = sum(v["n_min_-32768"] + v["n_max_+32767"] for v in rails.values())
         entry = {
             "recording_id": rec.recording_id,
             "shape": list(rec.signal.shape),
             "fs": rec.fs,
             "channels": list(rec.channels),
             "n_missing": int((~rec.valid).sum()),
+            "int16_rails_total": int(total_rails),
+            "int16_rails_note": (
+                "+32767 marks BBCI per-channel peak scaling (1.000001*max|x|/32767), not guaranteed clipping; "
+                "see reports/int16_peak_scan.md"
+            ),
             "line_noise": line,
             "channels_stats": ch_stats,
         }
         summary.append(entry)
         print(
             f"{rec.recording_id:32s} shape={rec.signal.shape} fs={rec.fs:g} "
-            f"missing={entry['n_missing']} 60Hz={line['60Hz']['max_vs_20_30hz_db']:+.1f}dB "
-            f"(SNR {line['60Hz']['max_snr_db']:+.1f}dB)"
+            f"missing={entry['n_missing']} rails={total_rails} "
+            f"60Hz={line['60Hz']['max_vs_20_30hz_db']:+.1f}dB (SNR {line['60Hz']['max_snr_db']:+.1f}dB)"
         )
         if rec.recording_id in plot_targets:
             plot_raw_summary(rec, k0, k1, cfg, fig_dir)

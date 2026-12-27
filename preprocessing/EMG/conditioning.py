@@ -1,14 +1,15 @@
 """Causal EMG signal conditioning module (Bhavya Goyal).
 
 Uses only tools/load_data.py for data access and scipy.signal.sosfilt for filtering.
-No zero-phase filtering (filtfilt/sosfiltfilt), no missing-sample filling, no EMG_ref subtraction,
-and no downstream steps (rectification, envelope, normalization, windowing, feature extraction).
+No zero-phase filtering (filtfilt/sosfiltfilt), no whole-recording mean subtraction,
+no missing-sample filling, and no automatic EMG_ref subtraction.
 """
 from __future__ import annotations
 
 import copy
 import hashlib
 import json
+import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -23,7 +24,7 @@ TOOLS_DIR = REPO_ROOT / "tools"
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 
-from load_data import LoadError, Recording, load_recording, load_tables  # noqa: E402
+from load_data import LoadError, Recording, SENTINEL, load_recording, load_tables  # noqa: E402
 
 
 class ConditioningError(RuntimeError):
@@ -60,7 +61,6 @@ def load_config(config_path: Path | str, profile: str | None = None) -> dict[str
     resolved["filter"] = copy.deepcopy(prof["filter"])
     resolved["usable_max_hz"] = float(prof["usable_max_hz"])
     resolved["group_delay_eval_hz"] = [float(x) for x in prof.get("group_delay_eval_hz", [20.0, 30.0, 40.0])]
-    # Profile-level notch override
     if "notch" in prof:
         resolved["notch"].update(copy.deepcopy(prof["notch"]))
     validate_config(resolved)
@@ -100,6 +100,8 @@ def validate_config(cfg: dict[str, Any]) -> None:
                 f"usable_max_hz={usable_max} Hz."
             )
     else:
+        if isinstance(hz, (list, tuple)) and len(hz) != 1:
+            raise ConditioningError(f"{kind} filter expects a single cutoff frequency, got {hz!r}")
         cut = float(hz[0] if isinstance(hz, (list, tuple)) else hz)
         if not (0 < cut < nyq):
             raise ConditioningError(f"Invalid {kind} cutoff {cut} Hz for Nyquist={nyq}")
@@ -115,6 +117,10 @@ def validate_config(cfg: dict[str, Any]) -> None:
             if not (0 < float(f0) < nyq):
                 raise ConditioningError(f"Invalid notch frequency {f0} Hz for Nyquist={nyq}")
 
+    env = cfg.get("envelope")
+    if isinstance(env, dict) and env.get("rectify") is not True:
+        raise ConditioningError("Full-wave rectification (envelope.rectify=true) is mandatory.")
+
 
 def config_hash(cfg: dict[str, Any]) -> str:
     payload = json.dumps(cfg, sort_keys=True, separators=(",", ":")).encode("utf-8")
@@ -126,11 +132,17 @@ def array_sha256(arr: np.ndarray) -> str:
 
 
 def session_from_recording_id(recording_id: str) -> int:
-    import re
     m = re.search(r"_ses(\d+)_", recording_id)
     if not m:
         raise ConditioningError(f"Cannot parse session number from recording_id {recording_id!r}")
     return int(m.group(1))
+
+
+def subject_from_recording_id(recording_id: str) -> str:
+    m = re.search(r"^(sub\d+)_", recording_id)
+    if not m:
+        raise ConditioningError(f"Cannot parse subject id from recording_id {recording_id!r}")
+    return m.group(1)
 
 
 def check_session_allowed(recording_id: str, cfg: dict[str, Any]) -> int:
@@ -192,7 +204,7 @@ def design_filter_sos(cfg: dict[str, Any], fs: float) -> tuple[np.ndarray, list[
     order = int(filt["order"])
     hz = filt["hz"]
     if kind == "bandpass":
-        wn = [float(hz[0]), float(hz[1])]
+        wn: float | list[float] = [float(hz[0]), float(hz[1])]
     else:
         wn = float(hz[0] if isinstance(hz, (list, tuple)) else hz)
 
@@ -255,6 +267,27 @@ def finite_runs(valid_1d: np.ndarray) -> list[tuple[int, int]]:
     return list(zip(starts, stops))
 
 
+def causal_sosfilt_stream_step(
+    chunk_1d: np.ndarray,
+    sos: np.ndarray,
+    zi: np.ndarray | None = None,
+    init: str = "first_sample",
+) -> tuple[np.ndarray, np.ndarray]:
+    """Filter one finite 1-D chunk causally, returning (y_chunk, zf) for streaming state continuity."""
+    seg = np.asarray(chunk_1d, dtype=np.float64)
+    if seg.ndim != 1 or not np.all(np.isfinite(seg)):
+        raise ConditioningError("causal_sosfilt_stream_step expects a finite 1-D array")
+    if zi is None:
+        if init == "first_sample":
+            zi = ss.sosfilt_zi(sos) * seg[0]
+        elif init == "zero":
+            zi = np.zeros((sos.shape[0], 2), dtype=np.float64)
+        else:
+            raise ConditioningError(f"Unsupported filter_init {init!r}")
+    y, zf = ss.sosfilt(sos, seg, zi=zi)
+    return y, zf
+
+
 def causal_sosfilt_runs(
     x_1d: np.ndarray,
     valid_1d: np.ndarray,
@@ -290,6 +323,78 @@ def causal_sosfilt_runs(
     return y, settling
 
 
+def detect_artifacts(
+    signal_hp: np.ndarray,
+    valid: np.ndarray,
+    fs: float,
+    cfg: dict[str, Any],
+) -> tuple[np.ndarray, dict[str, dict[str, int]]]:
+    """Strictly causal, identical ME/MI artifact detector returning a separate bool mask (True=artifact).
+
+    Never deletes, replaces, interpolates, or modifies signal_hp or valid.
+    Rules (per contiguous valid run, using past/present samples only):
+      1. amplitude excursion: |x[t]| > abs_uv_max
+      2. sudden jump/pop:     |x[t] - x[t-1]| > step_uv_max
+      3. causal flatline:     rolling trailing window of flat_window_s has all |diff| < flat_max_abs_diff_uv
+    """
+    ac = cfg["artifacts"]
+    abs_max = float(ac["abs_uv_max"])
+    step_max = float(ac["step_uv_max"])
+    flat_n = int(round(float(ac["flat_window_s"]) * fs))
+    flat_eps = float(ac["flat_max_abs_diff_uv"])
+
+    T, C = signal_hp.shape
+    mask = np.zeros((T, C), dtype=bool)
+    counts: dict[str, dict[str, int]] = {"amplitude": {}, "step": {}, "flatline": {}, "any": {}}
+
+    for ci in range(C):
+        c_amp = c_step = c_flat = 0
+        for s0, s1 in finite_runs(valid[:, ci]):
+            seg = signal_hp[s0:s1, ci]
+            n = seg.size
+            m_amp = np.abs(seg) > abs_max
+            m_step = np.zeros(n, dtype=bool)
+            m_flat = np.zeros(n, dtype=bool)
+            if n >= 2:
+                ad = np.abs(np.diff(seg))
+                m_step[1:] = ad > step_max
+                if flat_n >= 2 and n >= flat_n:
+                    # Causal trailing count of non-flat diffs over the last (flat_n - 1) diffs
+                    non_flat = (ad >= flat_eps).astype(np.int64)
+                    cs = np.concatenate(([0], np.cumsum(non_flat)))
+                    win_d = flat_n - 1
+                    # Index t >= win_d has diffs ending at ad[t-1], spanning [t-win_d, t)
+                    n_non_flat = cs[win_d : n] - cs[0 : n - win_d]
+                    m_flat[win_d:] = n_non_flat == 0
+            m_any = m_amp | m_step | m_flat
+            mask[s0:s1, ci] = m_any
+            c_amp += int(m_amp.sum())
+            c_step += int(m_step.sum())
+            c_flat += int(m_flat.sum())
+        key = str(ci)
+        counts["amplitude"][key] = c_amp
+        counts["step"][key] = c_step
+        counts["flatline"][key] = c_flat
+        counts["any"][key] = int(mask[:, ci].sum())
+    return mask, counts
+
+
+def count_int16_rails(rec_dir: Path | str, valid: np.ndarray, channels: tuple[str, ...]) -> dict[str, dict[str, int]]:
+    """Count stored -32768 / +32767 values outside masked samples (report only; see reports/int16_peak_scan.md)."""
+    raw = np.load(Path(rec_dir) / "signal.npy", mmap_mode="r", allow_pickle=False)
+    if raw.shape != valid.shape:
+        raise ConditioningError(f"{rec_dir}: signal.npy shape {raw.shape} != valid {valid.shape}")
+    out: dict[str, dict[str, int]] = {}
+    for ci, ch in enumerate(channels):
+        col = np.asarray(raw[:, ci])
+        v = valid[:, ci]
+        out[ch] = {
+            "n_min_-32768": int(((col == SENTINEL) & v).sum()),
+            "n_max_+32767": int(((col == 32767) & v).sum()),
+        }
+    return out
+
+
 def condition_recording(rec: Recording, cfg: dict[str, Any]) -> ConditionedRecording:
     """Apply causal DC removal and configurable Butterworth (+ optional notch) conditioning."""
     validate_config(cfg)
@@ -319,7 +424,6 @@ def condition_recording(rec: Recording, cfg: dict[str, Any]) -> ConditionedRecor
         y[:, ci] = yc
         settling[:, ci] = sc
 
-    # Post-condition mask integrity check
     if not np.array_equal(np.isnan(y), ~rec.valid):
         raise ConditioningError(f"{rec.recording_id}: output NaN mask drifted from input validity mask")
 
@@ -330,6 +434,7 @@ def condition_recording(rec: Recording, cfg: dict[str, Any]) -> ConditionedRecor
         "dc_offset": {
             "method": dc_method,
             "filter_init": init,
+            "whole_recording_mean_subtracted": False,
             "rawdata_confirmed": bool(cfg["dc_offset"]["rawdata_confirmed"]),
             "status": cfg["dc_offset"]["status"],
         },
@@ -368,7 +473,7 @@ def condition_recording(rec: Recording, cfg: dict[str, Any]) -> ConditionedRecor
 
 
 def export_conditioned(cond: ConditionedRecording, out_dir: Path | str) -> dict[str, Any]:
-    """Export continuous conditioned EMG handoff package for Swastik's downstream module."""
+    """Export continuous conditioned EMG handoff package."""
     dest = Path(out_dir) / cond.recording_id
     dest.mkdir(parents=True, exist_ok=True)
 

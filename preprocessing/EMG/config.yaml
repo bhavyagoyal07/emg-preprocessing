@@ -1,12 +1,12 @@
-# Shared configuration for EMG signal conditioning (Bhavya Goyal).
+# Shared configuration for EMG preprocessing (Bhavya Goyal).
 # All tunable parameters live here so switching data-v1 -> data-v2 requires only config changes.
-# Downstream steps (rectification, envelope, segmentation, normalization, windowing, features) belong to Swastik.
 
 active_profile: data-v1
 
 paths:
   data_root: data/EXO-Project-Data
   output_root: data/processed/emg_conditioning
+  pipeline_output_root: data/processed/emg_pipeline
   figures_dir: data/processed/emg_conditioning/figures
 
 data_constraints:
@@ -18,7 +18,7 @@ data_constraints:
   subtract_emg_ref: false             # EMG_ref is movement-modulated; never subtract automatically
   units: uV
   allowed_sessions: [1, 2]
-  forbidden_sessions: [3]             # held-out test set: blocked loudly during development
+  forbidden_sessions: [3]             # held-out test set: blocked loudly during development/calibration
 
 dc_offset:
   # Empirical evidence on data-v1 sample + reports/gigadb_docs_summary.md points to raw EMG
@@ -26,7 +26,7 @@ dc_offset:
   # is still tracked as an open project gate per data/EXO-Project-Data/README.md.
   rawdata_confirmed: false
   status: provisional_pending_rawdata_confirmation
-  method: highpass_filter             # "highpass_filter" (via filter.kind highpass/bandpass), "none"
+  method: highpass_filter             # causal high-pass removes DC without whole-recording mean subtraction
   filter_init: first_sample           # zi = sosfilt_zi(sos) * run[0] avoids DC step transient
 
 notch:
@@ -37,20 +37,67 @@ notch:
   enabled: false
   freqs_hz: [60.0, 120.0, 180.0]
   quality_factor: 30.0
-  detection_snr_db: 10.0              # diagnostic threshold vs local sidebands
+  detection_snr_db: 10.0
+
+artifacts:
+  # Strictly causal, identical rules for ME and MI. Marks samples in a separate artifact_mask
+  # without deleting, replacing, interpolating, or reconstructing any sample.
+  abs_uv_max: 500.0                   # extreme high-passed amplitude excursion (uV); p99.99 is 177-537 uV in data-v1
+  step_uv_max: 50.0                   # causal |x[t] - x[t-1]| jump threshold (uV/sample); p99.99 is 14-44 uV
+  flat_window_s: 0.5                  # trailing causal window duration for stuck/flatline detection
+  flat_max_abs_diff_uv: 0.1           # flat if max trailing |x[t]-x[t-1]| is below this (uV)
+  mark_settling_as_artifact: false    # settling stays in settling_mask (separate from artifact_mask)
+
+envelope:
+  rectify: true                       # mandatory full-wave abs() on EMG_1..EMG_6 after high-pass filtering
+  lowpass_hz: 5.0
+  lowpass_order: 4
+  settling_tolerance: 0.01
+  settling_search_s: 10.0
+  group_delay_eval_hz: [0.5, 1.0, 2.0, 5.0]
+  downsample_method: to_250hz         # reuses preprocessing/to_250hz.py (441-tap FIR, 88 ms look-ahead)
+  target_fs_hz: 250.0
+
+resting_level:
+  # Subject- and muscle-specific resting baseline from sessions 1-2 only (never session 3).
+  # Uses post-code-8 rest windows only; preparation period (cue - 3..0 s) is never used as rest.
+  calibration_sessions: [1, 2]
+  rest_windows_s:
+    reaching: [2.0, 3.9]
+    multigrasp: [1.0, 3.0]
+    twist: [1.0, 3.0]
+  exclude_unlabeled: true
+  exclude_artifacts: true
+  exclude_settling: true
+  min_valid_rest_samples: 2500        # >= 1.0 s @ 2500 Hz per subject x muscle
+  mad_to_sd: 1.4826
+
+activity_detection:
+  # Reuses reports/emg_onset_check.md rule (theta = mean + 3 * std, sustained 100 ms),
+  # adapted to use subject-specific session 1-2 valid rest windows instead of cue - 1..0 s.
+  # mean_std is used because the rectified 5 Hz envelope is strongly right-skewed (SD ~ 2x MAD).
+  # Identical rule is applied to both ME and MI trials.
+  threshold_mode: mean_std            # mean_std (repo E3-B rule) | robust_mad
+  k_sigma: 3.0
+  sustained_s: 0.100
+  search_window_s: [0.0, 4.0]         # relative to cue onset
+  min_valid_fraction: 0.90            # below this -> "insufficient_data" instead of "not_detected"
+  exclude_artifacts: true
+  exclude_settling: true
 
 profiles:
   data-v1:
     description: >-
       Authors' converted data (~45 Hz causal Chebyshev II low-pass already applied; usable up to ~45 Hz).
-      20-45 Hz causal Butterworth bandpass removes DC offsets (3-23 mV), slow drift (<20 Hz), and
-      attenuates residual >48 Hz energy while matching the repository E3 EMG band.
+      20 Hz causal 4th-order Butterworth high-pass removes DC offsets (2.8-22.6 mV) and <20 Hz drift
+      while keeping added group delay low (29.4 / 12.0 / 5.9 ms at 20 / 30 / 40 Hz).
+      Not treated as full-band EMG; optional bandpass [20, 45] Hz remains configurable.
     usable_max_hz: 45.0
     filter:
-      kind: bandpass                  # highpass | bandpass | lowpass
+      kind: highpass                  # highpass | bandpass | lowpass
       order: 4
-      hz: [20.0, 45.0]
-      settling_tolerance: 0.01        # 1% step/impulse settling threshold
+      hz: 20.0
+      settling_tolerance: 0.01
       settling_search_s: 10.0
     notch:
       enabled: false
